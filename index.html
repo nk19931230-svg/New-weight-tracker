@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>NO MORE FAT</title>
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="NO MORE FAT" />
+<meta name="theme-color" content="#FFFFFF" />
+<link rel="icon" href="icon-192.png" type="image/png" />
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
+<link rel="manifest" href="manifest.json" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #FFFFFF; color: #1A1A1A; font-family: 'Space Grotesk', system-ui, sans-serif; padding-bottom: 48px; }
+  .wrap { max-width: 480px; margin: 0 auto; }
+  .header { padding: 28px 20px 16px; }
+  .title { font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: #D93636; }
+  .subtitle { font-size: 13px; color: #8A8A8A; margin-top: 4px; font-weight: 500; }
+  .card { margin: 0 20px 16px; background: #fff; border: 1px solid #EDEDED; border-radius: 6px; padding: 16px; }
+  .card-label { font-size: 12px; font-weight: 700; margin-bottom: 10px; color: #8A8A8A; text-transform: uppercase; letter-spacing: 0.04em; }
+  .progress-track { height: 8px; background: #F2E3E3; border-radius: 2px; margin-bottom: 16px; overflow: hidden; }
+  .progress-fill { height: 8px; background: #D93636; border-radius: 2px; transition: width .4s ease; }
+  .milestone { display: flex; gap: 12px; }
+  .m-icon-col { display: flex; flex-direction: column; align-items: center; width: 26px; flex-shrink: 0; }
+  .m-icon { width: 26px; height: 26px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; border: 2px solid #EDCDCD; background: #fff; color: #E3A6A6; }
+  .m-icon.reached { background: #D93636; border-color: #D93636; color: #fff; }
+  .m-icon.next { background: #F2938A; border-color: #F2938A; color: #fff; }
+  .m-line { width: 2px; flex: 1; min-height: 22px; background: #F2E3E3; margin: 2px 0; }
+  .m-body { flex: 1; padding-bottom: 18px; }
+  .m-top { display: flex; align-items: baseline; justify-content: space-between; }
+  .m-label { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+  .m-date { font-size: 11px; color: #B8AFAF; font-weight: 600; }
+  .m-weight { font-size: 16px; font-weight: 700; margin-top: 2px; }
+  .m-weight.reached-text { color: #D93636; }
+  .m-next-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #F2938A; margin-left: 8px; }
+  .form-row { display: flex; gap: 8px; }
+  input[type="date"], input[type="number"] { padding: 10px; border-radius: 4px; border: 1px solid #EDEDED; font-size: 14px; font-family: inherit; font-weight: 600; background: #fff; color: #1A1A1A; }
+  input[type="date"] { flex: 1; }
+  input[type="number"] { width: 84px; }
+  button#saveBtn { padding: 10px 16px; border-radius: 4px; border: none; background: #D93636; color: #fff; font-weight: 700; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; }
+  button#saveBtn.saved { background: #A82626; }
+  .err { color: #D93636; font-size: 12px; margin-top: 8px; font-weight: 600; }
+  .stats-grid { margin: 0 20px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { background: #fff; border: 1px solid #EDEDED; border-radius: 6px; padding: 12px 14px; }
+  .stat.full { grid-column: 1 / -1; }
+  .stat-label { font-size: 11px; color: #8A8A8A; margin-bottom: 4px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+  .stat-value { font-size: 20px; font-weight: 700; }
+  .stat-sub { font-size: 10px; color: #B8AFAF; margin-top: 2px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; padding: 6px 8px; font-weight: 700; font-size: 10px; color: #8A8A8A; text-transform: uppercase; letter-spacing: 0.03em; }
+  td { padding: 6px 8px; font-weight: 600; border-top: 1px solid #F5F5F5; }
+  .empty { font-size: 13px; color: #8A8A8A; padding: 8px; font-weight: 500; }
+  .chart-wrap { height: 220px; }
+  .table-scroll { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="title">NO MORE FAT</div>
+    <div class="subtitle" id="subtitle"></div>
+  </div>
+
+  <div class="card">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div id="milestones"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">今日の体重を記録</div>
+    <div class="form-row">
+      <input type="date" id="inputDate" />
+      <input type="number" step="0.1" inputmode="decimal" placeholder="kg" id="inputWeight" />
+      <button id="saveBtn">保存</button>
+    </div>
+    <div class="err" id="errMsg" style="display:none;"></div>
+  </div>
+
+  <div class="stats-grid" id="statsGrid"></div>
+
+  <div class="card">
+    <div class="card-label">推移</div>
+    <div class="chart-wrap"><canvas id="chart"></canvas></div>
+  </div>
+
+  <div class="card table-scroll">
+    <div class="card-label">記録一覧</div>
+    <div id="tableWrap"></div>
+  </div>
+</div>
+
+<script>
+// ---- 固定設定：旅行を里程標にしたチェックポイント ----
+const CHECKPOINTS = [
+  { date: "2026-08-17", weight: 90.2, label: "スタート" },
+  { date: "2026-09-04", weight: 85.0, label: "山梨旅行" },
+  { date: "2026-10-16", weight: 80.0, label: "那須旅行" },
+  { date: "2026-10-30", weight: 78.0, label: "香港旅行" },
+];
+const START = CHECKPOINTS[0];
+const FINAL = CHECKPOINTS[CHECKPOINTS.length - 1];
+const STORE_KEY = "weight-entries";
+
+function toDate(s){ return new Date(s + "T00:00:00"); }
+function fmtMD(s){ const d = toDate(s); return `${d.getMonth()+1}/${d.getDate()}`; }
+function todayStr(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function daysBetween(a,b){ return Math.round((toDate(b) - toDate(a)) / 86400000); }
+function dateRange(start,end){
+  const out = []; let d = toDate(start); const endD = toDate(end);
+  while (d <= endD){ out.push(d.toISOString().slice(0,10)); d = new Date(d.getTime()+86400000); }
+  return out;
+}
+function targetWeightForDate(dateStr){
+  const t = toDate(dateStr).getTime();
+  if (t <= toDate(START.date).getTime()) return START.weight;
+  if (t >= toDate(FINAL.date).getTime()) return FINAL.weight;
+  for (let i=0;i<CHECKPOINTS.length-1;i++){
+    const a = CHECKPOINTS[i], b = CHECKPOINTS[i+1];
+    const ta = toDate(a.date).getTime(), tb = toDate(b.date).getTime();
+    if (t>=ta && t<=tb){ const frac=(t-ta)/(tb-ta); return a.weight+(b.weight-a.weight)*frac; }
+  }
+  return FINAL.weight;
+}
+
+function loadEntries(){
+  try { const raw = localStorage.getItem(STORE_KEY); return raw ? JSON.parse(raw) : {}; }
+  catch { return {}; }
+}
+function saveEntries(entries){ localStorage.setItem(STORE_KEY, JSON.stringify(entries)); }
+
+let entries = loadEntries();
+let chartInstance = null;
+
+function render(){
+  const today = todayStr();
+  document.getElementById("subtitle").textContent = `${fmtMD(START.date)} 90.2kg → ${fmtMD(FINAL.date)} 78.0kg`;
+  document.getElementById("inputDate").value = document.getElementById("inputDate").value || today;
+
+  const dates = Object.keys(entries).sort();
+  const latestDate = dates.length ? dates[dates.length-1] : null;
+  const latestWeight = latestDate ? entries[latestDate] : null;
+  const todayTarget = targetWeightForDate(today);
+  const diffToday = (latestDate === today && latestWeight != null) ? latestWeight - todayTarget : null;
+  const diffFinal = latestWeight != null ? latestWeight - FINAL.weight : null;
+  const daysLeft = Math.max(0, daysBetween(today, FINAL.date));
+  const isPastFinal = daysBetween(today, FINAL.date) < 0;
+  const nextCheckpoint = CHECKPOINTS.find(c => toDate(c.date).getTime() >= toDate(today).getTime()) || FINAL;
+  const progressPct = Math.min(100, Math.max(0, ((START.weight - (latestWeight ?? START.weight)) / (START.weight - FINAL.weight)) * 100));
+
+  document.getElementById("progressFill").style.width = progressPct + "%";
+
+  // milestones
+  const msEl = document.getElementById("milestones");
+  msEl.innerHTML = CHECKPOINTS.map((c,i) => {
+    const reached = latestWeight != null && latestWeight <= c.weight;
+    const isNext = c.date === nextCheckpoint.date;
+    const isLast = i === CHECKPOINTS.length - 1;
+    const iconCls = reached ? "reached" : (isNext ? "next" : "");
+    const iconChar = reached ? "✓" : "✈";
+    return `
+      <div class="milestone">
+        <div class="m-icon-col">
+          <div class="m-icon ${iconCls}">${iconChar}</div>
+          ${!isLast ? '<div class="m-line"></div>' : ''}
+        </div>
+        <div class="m-body">
+          <div class="m-top"><span class="m-label">${c.label}</span><span class="m-date">${fmtMD(c.date)}</span></div>
+          <div class="m-weight ${reached ? 'reached-text' : ''}">${c.weight.toFixed(1)}kg
+            ${isNext && !reached ? '<span class="m-next-tag">次の目標</span>' : ''}
+          </div>
+        </div>
+      </div>`;
+  }).join("");
+
+  // stats
+  const statsEl = document.getElementById("statsGrid");
+  const diffColor = v => v == null ? "#1A1A1A" : (v > 0 ? "#D93636" : "#A82626");
+  statsEl.innerHTML = `
+    <div class="stat"><div class="stat-label">今日の目標</div><div class="stat-value">${todayTarget.toFixed(1)}kg</div></div>
+    <div class="stat"><div class="stat-label">直近の記録</div><div class="stat-value">${latestWeight != null ? latestWeight.toFixed(1)+"kg" : "未記録"}</div>${latestDate ? `<div class="stat-sub">${fmtMD(latestDate)}</div>` : ''}</div>
+    <div class="stat"><div class="stat-label">目標との差</div><div class="stat-value" style="color:${diffColor(diffToday)}">${diffToday != null ? (diffToday>0?"+":"")+diffToday.toFixed(1)+"kg" : "—"}</div></div>
+    <div class="stat"><div class="stat-label">最終目標(78.0kg)との差</div><div class="stat-value" style="color:${diffColor(diffFinal)}">${diffFinal != null ? (diffFinal>0?"+":"")+diffFinal.toFixed(1)+"kg" : "—"}</div></div>
+    <div class="stat full"><div class="stat-label">最終期日まで</div><div class="stat-value">${isPastFinal ? "期日超過" : "残り"+daysLeft+"日"}</div><div class="stat-sub">${fmtMD(FINAL.date)}</div></div>
+  `;
+
+  // table
+  const end = today < FINAL.date ? today : FINAL.date;
+  const rows = dateRange(START.date, end)
+    .filter(d => entries[d] != null || d === today)
+    .sort((a,b) => a < b ? 1 : -1)
+    .map(d => {
+      const target = targetWeightForDate(d);
+      const actual = entries[d] != null ? Number(entries[d]) : null;
+      return {
+        date: d, target, actual,
+        diffTarget: actual != null ? actual - target : null,
+        diffFinal: actual != null ? actual - FINAL.weight : null,
+        daysLeft: Math.max(0, daysBetween(d, FINAL.date)),
+      };
+    });
+  const tableWrap = document.getElementById("tableWrap");
+  if (rows.length === 0){
+    tableWrap.innerHTML = '<div class="empty">まだ記録がありません。上のフォームから記録してみましょう。</div>';
+  } else {
+    tableWrap.innerHTML = `
+      <table>
+        <thead><tr><th>日付</th><th>目標</th><th>実測</th><th>目標差</th><th>最終差</th><th>残日数</th></tr></thead>
+        <tbody>
+          ${rows.map(r => `
+            <tr>
+              <td>${fmtMD(r.date)}</td>
+              <td>${r.target.toFixed(1)}</td>
+              <td>${r.actual != null ? r.actual.toFixed(1) : "-"}</td>
+              <td style="color:${diffColor(r.diffTarget)}">${r.diffTarget != null ? (r.diffTarget>0?"+":"")+r.diffTarget.toFixed(1) : "-"}</td>
+              <td style="color:${diffColor(r.diffFinal)}">${r.diffFinal != null ? (r.diffFinal>0?"+":"")+r.diffFinal.toFixed(1) : "-"}</td>
+              <td>${r.daysLeft}</td>
+            </tr>`).join("")}
+        </tbody>
+      </table>`;
+  }
+
+  // chart
+  const allDates = dateRange(START.date, FINAL.date);
+  const labels = allDates.map(fmtMD);
+  const targetData = allDates.map(d => Number(targetWeightForDate(d).toFixed(2)));
+  const actualData = allDates.map(d => entries[d] != null ? Number(entries[d]) : null);
+  const ctx = document.getElementById("chart").getContext("2d");
+  if (chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        { label: "目標", data: targetData, borderColor: "#F2938A", borderDash: [4,3], borderWidth: 2, pointRadius: 0, tension: 0.3 },
+        { label: "実測", data: actualData, borderColor: "#D93636", backgroundColor: "#D93636", borderWidth: 2.5, pointRadius: 3, spanGaps: false, tension: 0.3 },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        y: { min: 76, max: 92, ticks: { font: { size: 10 }, color: "#8A8A8A" }, grid: { color: "#F5F5F5" } },
+        x: { ticks: { font: { size: 10 }, color: "#8A8A8A", maxTicksLimit: 7 }, grid: { display: false } },
+      },
+      plugins: { legend: { display: false } },
+    },
+  });
+}
+
+document.getElementById("saveBtn").addEventListener("click", () => {
+  const dateVal = document.getElementById("inputDate").value;
+  const weightVal = parseFloat(document.getElementById("inputWeight").value);
+  const errEl = document.getElementById("errMsg");
+  const btn = document.getElementById("saveBtn");
+  if (!dateVal || isNaN(weightVal) || weightVal <= 0 || weightVal > 300){
+    errEl.textContent = "体重は正しい数値で入力してください";
+    errEl.style.display = "block";
+    return;
+  }
+  errEl.style.display = "none";
+  entries[dateVal] = weightVal;
+  saveEntries(entries);
+  document.getElementById("inputWeight").value = "";
+  btn.textContent = "✓";
+  btn.classList.add("saved");
+  setTimeout(() => { btn.textContent = "保存"; btn.classList.remove("saved"); }, 1500);
+  render();
+});
+
+document.getElementById("inputDate").value = todayStr();
+render();
+</script>
+</body>
+</html>
